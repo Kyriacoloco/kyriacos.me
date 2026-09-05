@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kyriacos Papademetriou, Chartered Accountant and Corporate Finance Advisor</title>
+  <meta name="description" content="Kyriacos Papademetriou is a UK-qualified Chartered Accountant (ICAEW) based in Athens. Business plans, feasibility studies and valuations through Consortia. Director at DPCA in Cyprus.">
+  <meta property="og:title" content="Kyriacos Papademetriou">
+  <meta property="og:description" content="Chartered Accountant (ICAEW). Corporate finance and transaction advisory. Athens.">
+  <meta property="og:image" content="https://kyriacos.me/images/kyriacos-portrait.jpg">
+  <meta property="og:url" content="https://kyriacos.me">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,300;6..72,400;6..72,500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --paper: #ffffff;
+      --stone: #f1f1ee;
+      --ink: #12233f;
+      --mid: #5d6472;
+      --sea: #1f5fa8;
+      --serif: "Newsreader", Georgia, serif;
+      --sans: "Instrument Sans", system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 17px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: var(--sea);
+      text-decoration: none;
+      border-bottom: 1px solid rgba(31, 95, 168, 0.35);
+      transition: border-color 0.15s;
+    }
+    a:hover { border-bottom-color: var(--sea); }
+    a:focus-visible { outline: 2px solid var(--sea); outline-offset: 3px; border-bottom-color: transparent; }
+
+    img { display: block; max-width: 100%; height: auto; }
+
+    .wrap {
+      width: min(1120px, 100% - 3rem);
+      margin: 0 auto;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 1.5rem 0;
+      font-size: 15px;
+    }
+    header .mark {
+      font-family: var(--serif);
+      font-size: 1.25rem;
+      color: var(--ink);
+      border: none;
+    }
+    header nav a {
+      color: var(--mid);
+      border: none;
+      margin-left: 1.5rem;
+    }
+    header nav a:hover { color: var(--ink); }
+
+    /* Hero */
+    .hero {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 4rem;
+      align-items: end;
+      padding: 3rem 0 5rem;
+    }
+    .hero h1 {
+      font-family: var(--serif);
+      font-weight: 300;
+      font-size: clamp(3rem, 7vw, 6.25rem);
+      line-height: 0.95;
+      letter-spacing: -0.02em;
+      margin: 0 0 1.5rem;
+    }
+    .hero .role {
+      font-family: var(--serif);
+      font-size: 1.5rem;
+      line-height: 1.35;
+      margin: 0 0 1.75rem;
+      max-width: 22em;
+    }
+    .hero .intro {
+      max-width: 34em;
+      margin: 0 0 2rem;
+      color: var(--ink);
+    }
+    .hero .contact {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 2rem;
+      font-size: 15px;
+    }
+    .hero figure {
+      margin: 0;
+    }
+    .hero img {
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      object-fit: cover;
+    }
+
+    /* Sections */
+    section {
+      padding: 4rem 0;
+    }
+    section h2 {
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: 2.25rem;
+      line-height: 1.1;
+      letter-spacing: -0.01em;
+      margin: 0 0 2.5rem;
+    }
+
+    /* Timeline entries */
+    .entry {
+      display: grid;
+      grid-template-columns: 180px 1fr;
+      gap: 1rem 3rem;
+      margin-bottom: 3rem;
+    }
+    .entry:last-child { margin-bottom: 0; }
+    .entry .when {
+      color: var(--mid);
+      font-size: 15px;
+      line-height: 1.5;
+      padding-top: 0.35rem;
+    }
+    .entry .when span {
+      display: block;
+    }
+    .entry h3 {
+      font-family: var(--serif);
+      font-weight: 500;
+      font-size: 1.5rem;
+      line-height: 1.2;
+      margin: 0 0 0.25rem;
+    }
+    .entry .org {
+      color: var(--mid);
+      margin: 0 0 1rem;
+    }
+    .entry p { margin: 0 0 0.75rem; max-width: 40em; }
+    .entry p:last-child { margin-bottom: 0; }
+
+    .entry.compact { margin-bottom: 1.25rem; }
+    .entry.compact h3 { font-size: 1.15rem; font-family: var(--sans); font-weight: 500; }
+
+    /* Two column areas */
+    .split {
+      display: grid;
+      grid-template-columns: 0.8fr 1.2fr;
+      gap: 4rem;
+      align-items: start;
+    }
+    .split img {
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      object-fit: cover;
+    }
+
+    .stone {
+      background: var(--stone);
+    }
+
+    .list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .list li {
+      max-width: 36em;
+      margin-bottom: 1.25rem;
+    }
+    .list li strong {
+      display: block;
+      font-family: var(--serif);
+      font-weight: 500;
+      font-size: 1.3rem;
+      margin-bottom: 0.15rem;
+    }
+
+    .facts {
+      display: grid;
+      grid-template-columns: 180px 1fr;
+      gap: 1rem 3rem;
+      max-width: 48em;
+    }
+    .facts dt { color: var(--mid); font-size: 15px; padding-top: 0.15rem; }
+    .facts dd { margin: 0 0 1rem; }
+
+    /* Contact */
+    .contact-block h2 { margin-bottom: 1.5rem; }
+    .contact-block p { max-width: 34em; margin: 0 0 1.5rem; }
+    .contact-block .lines a { display: inline-block; margin-bottom: 0.5rem; }
+    .contact-block .lines span { display: block; }
+
+    footer {
+      padding: 2rem 0 3rem;
+      color: var(--mid);
+      font-size: 14px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    /* Mobile */
+    @media (max-width: 820px) {
+      body { font-size: 16px; }
+      header nav a { margin-left: 1rem; }
+      .hero {
+        grid-template-columns: 1fr;
+        gap: 2rem;
+        padding: 1rem 0 3rem;
+      }
+      .hero figure { order: -1; }
+      .hero img { aspect-ratio: 4 / 5; }
+      section { padding: 3rem 0; }
+      section h2 { font-size: 1.85rem; margin-bottom: 1.75rem; }
+      .entry, .facts { grid-template-columns: 1fr; gap: 0.25rem 0; }
+      .entry .when { padding-top: 0; margin-bottom: 0.25rem; }
+      .entry .when span { display: inline; }
+      .entry .when span + span::before { content: " · "; }
+      .split { grid-template-columns: 1fr; gap: 2rem; }
+      .split img { aspect-ratio: 4 / 5; }
+      .facts dt { padding-top: 0.5rem; }
+    }
+
+    @media (max-width: 480px) {
+      header nav { display: none; }
+    }
+
+    /* Print: works as a paper CV */
+    @media print {
+      header nav, footer, .split img, .hero figure, .contact-block img { display: none; }
+      body { font-size: 11pt; color: #000; }
+      .hero { grid-template-columns: 1fr; padding: 0 0 1.5rem; }
+      .hero h1 { font-size: 28pt; }
+      section { padding: 1rem 0; page-break-inside: avoid; }
+      .stone { background: none; }
+      a { color: #000; border: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="wrap">
+    <header>
+      <a class="mark" href="#top">Kyriacos Papademetriou</a>
+      <nav>
+        <a href="#experience">Experience</a>
+        <a href="#education">Education</a>
+        <a href="#beyond">Beyond work</a>
+        <a href="#contact">Contact</a>
+      </nav>
+    </header>
+  </div>
+
+  <main id="top">
+
+    <div class="wrap">
+      <div class="hero">
+        <div>
+          <h1>Kyriacos<br>Papademetriou</h1>
+          <p class="role">Chartered Accountant (ICAEW). Corporate finance and transaction advisory. Based in Athens, from Cyprus.</p>
+          <p class="intro">I build business plans, feasibility studies and valuations for founders, investors and property developers. Seven years across audit, corporate finance and business development, and since 2024 running my own advisory firm, Consortia. I like hands-on work on complicated problems, and I am open to new ventures that fit where I want to go.</p>
+          <div class="contact">
+            <a href="mailto:Kyriacos710@gmail.com">Kyriacos710@gmail.com</a>
+            <a href="tel:+35796718142">+357 96 718142</a>
+            <a href="https://www.linkedin.com/in/kyriacos-p-50827a274/" target="_blank" rel="noopener">LinkedIn</a>
+          </div>
+        </div>
+        <figure>
+          <img src="images/kyriacos-portrait.jpg" alt="Kyriacos Papademetriou, black and white portrait, arms crossed, leaning on a white wall" width="853" height="1280" fetchpriority="high">
+        </figure>
+      </div>
+    </div>
+
+    <section id="experience">
+      <div class="wrap">
+        <h2>Experience</h2>
+
+        <article class="entry">
+          <div class="when"><span>Jan 2024 to today</span><span>Athens, Greece</span></div>
+          <div>
+            <h3>Director, Consortia Ltd</h3>
+            <p class="org">Transaction advisory firm I founded</p>
+            <p>Business plans for startups, feasibility studies for real estate projects, and valuations across real estate, hospitality, SaaS, technology and eCommerce.</p>
+            <p>Over 50 projects completed since launch, all through referrals and no paid advertising.</p>
+          </div>
+        </article>
+
+        <article class="entry">
+          <div class="when"><span>Sep 2021 to today</span><span>Paralimni, Cyprus</span></div>
+          <div>
+            <h3>Director, DPCA Ltd</h3>
+            <p class="org">Accounting, audit, tax and advisory firm</p>
+            <p>First point of contact for every new client. Converted more than 350 clients by proposing scenario-based solutions and pricing matched to each client's revenue and needs.</p>
+            <p>Set up international tax structures for clients looking to optimise their position.</p>
+            <p>Built the firm's CRM to track follow-ups and automated the email sequences behind it, lifting engagement and conversion rates by 200%.</p>
+          </div>
+        </article>
+
+        <article class="entry">
+          <div class="when"><span>Jan 2018 to Sep 2021</span><span>Limassol, Cyprus</span></div>
+          <div>
+            <h3>Associate, LSTS Consultants Ltd</h3>
+            <p class="org">Audit and advisory</p>
+            <p>Planned and executed audits of investment funds and international companies reporting under IFRS. Prepared financial statements and disclosure notes under the relevant standards.</p>
+            <p>On the advisory side, built and updated financial models after due diligence with clients: feasibility studies with discounted cash flows, sensitivity analysis and project valuations, plus budgets, investment appraisals and bank-ready projections for debt finance.</p>
+            <p>Qualified as a Chartered Accountant (ACA) in December 2020 while working here.</p>
+          </div>
+        </article>
+
+        <article class="entry compact">
+          <div class="when"><span>Jun to Jul 2016</span><span>London, UK</span></div>
+          <div>
+            <h3>Intern, More Group Ltd</h3>
+          </div>
+        </article>
+
+        <article class="entry compact">
+          <div class="when"><span>Jun to Jul 2015</span><span>Paralimni, Cyprus</span></div>
+          <div>
+            <h3>Intern, KPMG</h3>
+          </div>
+        </article>
+
+        <article class="entry">
+          <div class="when"><span>2012 to 2014</span><span>Cyprus</span></div>
+          <div>
+            <h3>Commandos, Cyprus National Guard</h3>
+            <p class="org">Two-year mandatory service</p>
+            <p>Led a team of ten: scouting, planning and setting tasks. It taught me discipline, work ethic and how to perform in a demanding environment.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="education" class="stone">
+      <div class="wrap">
+        <h2>Education and qualifications</h2>
+
+        <article class="entry">
+          <div class="when"><span>Jan 2018 to Sep 2021</span><span>Limassol, Cyprus</span></div>
+          <div>
+            <h3>ACA, Institute of Chartered Accountants in England and Wales</h3>
+            <p>Exam qualified and fully qualified by December 2020.</p>
+          </div>
+        </article>
+
+        <article class="entry">
+          <div class="when"><span>Sep 2014 to Jul 2017</span><span>Southampton, UK</span></div>
+          <div>
+            <h3>BSc Accounting and Finance, University of Southampton</h3>
+            <p>Upper second-class honours. Dissertation, awarded a first, on how conglomerates' diversification through acquisitions affects profitability and value.</p>
+          </div>
+        </article>
+
+        <article class="entry">
+          <div class="when"><span>2005 to 2012</span><span>Paralimni, Cyprus</span></div>
+          <div>
+            <h3>Xenion High School</h3>
+            <p>Private bilingual school. A-levels in Accounting, Maths and Greek. Apolytirion 18/20.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="skills">
+      <div class="wrap">
+        <h2>Tools and languages</h2>
+        <dl class="facts">
+          <dt>Modelling and analysis</dt>
+          <dd>Excel, including VBA. PowerPoint and Word. Bloomberg, Reuters, Sierra Charts.</dd>
+          <dt>Audit and operations</dt>
+          <dd>Caseware, Notion, Zapier.</dd>
+          <dt>Languages</dt>
+          <dd>Greek and English, both native.</dd>
+        </dl>
+      </div>
+    </section>
+
+    <section id="beyond" class="stone">
+      <div class="wrap split">
+        <img src="images/kyriacos-side.jpg" alt="Kyriacos Papademetriou looking to the side, black and white" width="853" height="1280" loading="lazy">
+        <div>
+          <h2>Beyond work</h2>
+          <ul class="list">
+            <li><strong>Sailing</strong>RYA Day Skipper. Comfortable on sailboats up to 80 feet. Sailed the Cyprus to Israel regatta in 2019.</li>
+            <li><strong>Running</strong>Five half marathons so far. The Athens Marathon in November 2026 is the next target.</li>
+            <li><strong>Drums</strong>Playing for more than 15 years, and part of a local band in Cyprus.</li>
+            <li><strong>Travel</strong>More than 50 countries and counting.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="contact">
+      <div class="wrap split contact-block">
+        <div>
+          <h2>Get in touch</h2>
+          <p>If you are raising money, buying or selling a business, or need a valuation or feasibility study, write to me. I reply to every message myself.</p>
+          <div class="lines">
+            <span><a href="mailto:Kyriacos710@gmail.com">Kyriacos710@gmail.com</a></span>
+            <span><a href="tel:+35796718142">+357 96 718142</a></span>
+            <span><a href="https://www.linkedin.com/in/kyriacos-p-50827a274/" target="_blank" rel="noopener">LinkedIn</a></span>
+            <span><a href="https://consortiaadvisory.com" target="_blank" rel="noopener">Consortia</a></span>
+            <span><a href="https://dpca.cy" target="_blank" rel="noopener">DPCA</a></span>
+          </div>
+        </div>
+        <img src="images/kyriacos-seated.jpg" alt="Kyriacos Papademetriou seated, black and white" width="853" height="1280" loading="lazy">
+      </div>
+    </section>
+
+  </main>
+
+  <div class="wrap">
+    <footer>
+      <span>Kyriacos Papademetriou, Athens</span>
+      <span>kyriacos.me</span>
+    </footer>
+  </div>
+
+</body>
+</html>
