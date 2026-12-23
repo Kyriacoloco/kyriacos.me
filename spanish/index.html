@@ -28,7 +28,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manip
 .hero h1{font-size:clamp(34px,9vw,50px)}.hero p{margin:8px 0 18px;max-width:34em}
 .stats{display:flex;gap:26px;margin-bottom:20px}.stats .big{font-size:32px;color:var(--yel);display:block}
 .len{display:flex;gap:8px;margin-top:12px}.len button{flex:1;background:#ffffff22;color:#fff;border:2px solid transparent;padding:8px}.len [aria-pressed=true]{border-color:var(--yel);background:#0003}
-.lv{display:flex;gap:8px;margin:24px 0 8px}.lv button{flex:1;background:var(--soft);padding:8px 4px;font-weight:700}.lv [aria-pressed=true]{background:var(--blue);color:#fff}
+.lv{display:flex;gap:8px;margin:24px 0 8px}.lv button{flex:1 1 auto;background:var(--soft);padding:8px 4px;font-weight:700}.lv [aria-pressed=true]{background:var(--blue);color:#fff}
 .unit{display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;text-align:left;background:none;border-radius:0;border-bottom:1px solid var(--line);padding:14px 0}
 .unit b{font-size:18px}.unit span{color:var(--mut)}.bar{grid-column:1/-1;height:8px;border-radius:8px;background:var(--soft);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--yel)}
 .note{color:var(--mut);font-size:15px;padding-bottom:40px}
@@ -71,15 +71,17 @@ const day=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 const cut=(s)=>{const i=s.indexOf('=');return{es:s.slice(0,i).trim(),en:s.slice(i+1).trim()}};
 const units=[],byId={};
-LEVELS.forEach((L,l)=>L.units.forEach(u=>{const k=units.length;
+[...LEVELS.map((L,l)=>[L,l]),[{units:GROUPS},-1]].forEach(([L,l])=>L.units.forEach(u=>{const k=units.length;
   const U={...u,l,k,w:u.w.split(';').map(cut),s:u.s.split('|').map(cut)};
-  U.w.forEach(w=>{w.u=k;byId[w.es]=w});U.s.forEach(s=>s.l=l);units.push(U)}));
+  U.w.forEach(w=>{w.u=k;byId[w.es]??=w});U.s.forEach(s=>s.l=l);units.push(U)}));
+// themed groups sit after the levels with l=-1, so the main path never walks into them
+const PATH=units.length-GROUPS.length;
 
 const G={};units.forEach(u=>u.w.forEach(w=>{const k=w.es.toLowerCase();for(const x of[k,k.replace(/^(el|la|los|las) /,'')])G[x]??=w.en}));
-FORMS.split(';').forEach(f=>{const x=cut(f);G[x.es]=x.en});
+(FORMS2+';'+FORMS).split(';').forEach(f=>{const x=cut(f);G[x.es]=x.en});
 const parts=s=>[...new Set(s.replace(/[¿?¡!.,;]/g,'').toLowerCase().split(' '))];
 // ---------- saved progress: w[word]=[box, due, last, misses], s[sentence]=times seen ----------
-let S={w:{},s:{},l:0,n:5,days:0,last:'',at:0,mAt:0};
+let S={g:true,w:{},s:{},l:0,n:5,days:0,last:'',at:0,mAt:0};
 try{Object.assign(S,JSON.parse(localStorage.cinco||'{}'))}catch{}
 let db=null,busy=false,dirty=false;
 const streak=()=>S.last===day()||S.last===day(new Date(Date.now()-DAY))?S.days:0;
@@ -130,28 +132,29 @@ function home(){
   $('st').textContent=streak();$('kn').textContent=Object.keys(S.w).length;$('du').textContent=d;
   $('next').textContent=S.last===day()?'Done for today. Another round never hurts.':f[0]?'Next up: '+units[f[0].u].n+'. Five exercises, about two minutes.':'Every word met. Keep reviewing.';
   $('len').replaceChildren(...[5,10,20].map(n=>{const b=el('button','',n+' exercises');b.setAttribute('aria-pressed',S.n===n);b.onclick=()=>{S.n=n;save();home()};return b}));
-  $('lv').replaceChildren(...LEVELS.map((L,i)=>{const b=el('button','',L.id);b.setAttribute('aria-pressed',S.l===i);b.onclick=()=>{S.l=i;save();home()};return b}));
-  $('lvn').textContent=LEVELS[S.l].name+'. Tap a topic to practise only that.';
-  $('units').replaceChildren(...units.filter(u=>u.l===S.l).map(u=>{const n=u.w.filter(w=>S.w[w.es]).length,b=el('button','unit');
+  const g=el('button','','Groups');g.setAttribute('aria-pressed',S.g);g.onclick=()=>{S.g=true;save();home()};
+  $('lv').replaceChildren(g,...LEVELS.map((L,i)=>{const b=el('button','',L.id);b.setAttribute('aria-pressed',!S.g&&S.l===i);b.onclick=()=>{S.g=false;S.l=i;save();home()};return b}));
+  $('lvn').textContent=S.g?'Pick a group and learn only those words.':LEVELS[S.l].name+'. Tap a topic to practise only that.';
+  $('units').replaceChildren(...units.filter(u=>u.l===(S.g?-1:S.l)).map(u=>{const n=u.w.filter(w=>S.w[w.es]).length,b=el('button','unit');
     const bar=el('div','bar'),i=el('i');i.style.width=n/u.w.length*100+'%';bar.append(i);b.append(el('b','',u.n),el('span','',n+' of '+u.w.length),bar);b.onclick=()=>begin(u);return b}));
-  scrollTo(0,0);
-}
+  }
 
 // ---------- a round ----------
-let Q=[],i=0,right=0,total=0,cur=null,done=false,missed=[];
+let U=null,Q=[],i=0,right=0,total=0,cur=null,done=false,missed=[];
 function begin(u){
-  const pool=u?u.w:null, used=new Set();
+  U=u;  const pool=u?u.w:null, used=new Set();
   const news=u?u.w.filter(w=>!S.w[w.es]):fresh(), old=(u?u.w.filter(w=>S.w[w.es]).sort((a,b)=>S.w[a.es][1]-S.w[b.es][1]):due().map(k=>byId[k]));
   const any=shuf(u?u.w:Object.keys(S.w).map(k=>byId[k]).filter(Boolean));
   const take=(...ls)=>{for(const l of ls)for(const w of l)if(!used.has(w.es)){used.add(w.es);return w}return shuf(u?u.w:units.filter(x=>x.l===S.l).flatMap(x=>x.w))[0]};
-  const top=u?u.k:(news[0]?.u??units.length-1), taught=[];
+  const top=u?u.k:(news[0]?.u??PATH-1), taught=[];
   Q=[];
   const words=()=>{const ws=[];while(ws.length<5){const w=take(news,old,any);if(!ws.includes(w)&&!ws.some(x=>x.en===w.en))ws.push(w)}taught.push(...ws);Q.push({k:'match',ws});return shuf(ws)};
   const review=ws=>{const w=old.find(w=>!used.has(w.es));if(w){used.add(w.es);return w}return ws.pop()};
   // sentences: least practised first, then the one with fewest words not met yet
   const known=()=>new Set([...Object.keys(S.w).map(k=>byId[k]).filter(Boolean),...taught].map(w=>w.es.toLowerCase().replace(/^(el|la|los|las) /,'')));
   const left=u?[...u.s]:units.filter(x=>x.k<=top&&x.k>=top-1).flatMap(x=>x.s);
-  const sentence=()=>{const K=known(),gapN=s=>parts(s.es).filter(t=>!K.has(t)).length;left.sort((a,b)=>(S.s[a.es]||0)-(S.s[b.es]||0)||gapN(a)-gapN(b));const x=left.shift();left.push(x);if(!(S.s[x.es]>5))Q.push({k:'learn',x});return x};
+  const got=new Set();
+  const sentence=()=>{const K=known(),gapN=s=>parts(s.es).filter(t=>!K.has(t)).length;left.sort((a,b)=>got.has(a)-got.has(b)||(S.s[a.es]||0)-(S.s[b.es]||0)||gapN(a)-gapN(b));const x=left.shift();left.push(x);got.add(x);if(!(S.s[x.es]>5))Q.push({k:'learn',x});return x};
   // each block of five teaches first, then practises the same words and the same sentence
   for(let n=0;n<S.n/5;n++){const ws=words();
     if(n%2===0){Q.push({k:'pick',w:review(ws)});const x=sentence();Q.push({k:'build',x},{k:'dictate',x},{k:'say',x})}
@@ -250,10 +253,10 @@ function next(){if(++i<Q.length)return show();
   if(S.last!==day()){S.days=streak()+1;S.last=day()}save();
   cur={end:true};done=false;$('pb').style.width='100%';$('fb').hidden=true;$('quit').hidden=true;ask('Round finished',right+' of '+total+' first time');
   $('area').replaceChildren(el('p','',S.days+' day streak. '+Object.keys(S.w).length+' words met so far.'),...[...new Set(missed)].map(t=>el('p','row',t)));
-  $('check').textContent='Another round';cur.check=()=>begin();const h=el('button','plain','Back to topics');h.onclick=home;$('area').append(h);
+  $('check').textContent='Another round';cur.check=()=>begin(U);const h=el('button','plain','Back to topics');h.onclick=()=>{home();scrollTo(0,0)};$('area').append(h);
 }
 $('check').onclick=()=>done?next():cur.check?.();
-$('quit').onclick=home;$('start').onclick=()=>begin();
+$('quit').onclick=()=>{home();scrollTo(0,0)};$('start').onclick=()=>begin();
 home();connect();try{navigator.storage?.persist?.()}catch{}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 window.claude?.use?.('tts').then(t=>tts=t).catch(()=>{});
