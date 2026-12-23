@@ -1,4 +1,4 @@
-const CACHE='cinco-v1';
+const CACHE='cinco-v2';
 const BASE=new URL('./',self.location).pathname; // works at / and at /repo-name/
 const CORE=['./','./words.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 function clean(r){ if(!r||!r.redirected) return Promise.resolve(r); return r.blob().then(b=>new Response(b,{status:r.status,statusText:r.statusText,headers:r.headers})); }

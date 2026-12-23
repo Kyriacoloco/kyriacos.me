@@ -75,6 +75,9 @@ LEVELS.forEach((L,l)=>L.units.forEach(u=>{const k=units.length;
   const U={...u,l,k,w:u.w.split(';').map(cut),s:u.s.split('|').map(cut)};
   U.w.forEach(w=>{w.u=k;byId[w.es]=w});U.s.forEach(s=>s.l=l);units.push(U)}));
 
+const G={};units.forEach(u=>u.w.forEach(w=>{const k=w.es.toLowerCase();for(const x of[k,k.replace(/^(el|la|los|las) /,'')])G[x]??=w.en}));
+FORMS.split(';').forEach(f=>{const x=cut(f);G[x.es]=x.en});
+const parts=s=>[...new Set(s.replace(/[¿?¡!.,;]/g,'').toLowerCase().split(' '))];
 // ---------- saved progress: w[word]=[box, due, last, misses], s[sentence]=times seen ----------
 let S={w:{},s:{},l:0,n:5,days:0,last:'',at:0,mAt:0};
 try{Object.assign(S,JSON.parse(localStorage.cinco||'{}'))}catch{}
@@ -136,26 +139,37 @@ function home(){
 
 // ---------- a round ----------
 let Q=[],i=0,right=0,total=0,cur=null,done=false,missed=[];
-const CYCLE=['match','pick','build','dictate','say','match','recall','gap','pickEs','say'];
 function begin(u){
   const pool=u?u.w:null, used=new Set();
   const news=u?u.w.filter(w=>!S.w[w.es]):fresh(), old=(u?u.w.filter(w=>S.w[w.es]).sort((a,b)=>S.w[a.es][1]-S.w[b.es][1]):due().map(k=>byId[k]));
   const any=shuf(u?u.w:Object.keys(S.w).map(k=>byId[k]).filter(Boolean));
   const take=(...ls)=>{for(const l of ls)for(const w of l)if(!used.has(w.es)){used.add(w.es);return w}return shuf(u?u.w:units.filter(x=>x.l===S.l).flatMap(x=>x.w))[0]};
-  const top=u?u.k:(news[0]?.u??units.length-1);
-  const sents=shuf(u?u.s:units.filter(x=>x.k<=top&&x.k>=top-3).flatMap(x=>x.s)).sort((a,b)=>(S.s[a.es]||0)-(S.s[b.es]||0));let si=0;
-  Q=[];for(let n=0;n<S.n;n++){const k=CYCLE[n%10];
-    if(k==='match'){const ws=[];while(ws.length<5){const w=take(news,old,any);if(!ws.includes(w)&&!ws.some(x=>x.en===w.en))ws.push(w)}Q.push({k,ws})}
-    else if(k==='pick'||k==='pickEs'||k==='recall')Q.push({k,w:take(old,any,news)});
-    else Q.push({k,x:sents[si++%sents.length]})}
+  const top=u?u.k:(news[0]?.u??units.length-1), taught=[];
+  Q=[];
+  const words=()=>{const ws=[];while(ws.length<5){const w=take(news,old,any);if(!ws.includes(w)&&!ws.some(x=>x.en===w.en))ws.push(w)}taught.push(...ws);Q.push({k:'match',ws});return shuf(ws)};
+  const review=ws=>{const w=old.find(w=>!used.has(w.es));if(w){used.add(w.es);return w}return ws.pop()};
+  // sentences: least practised first, then the one with fewest words not met yet
+  const known=()=>new Set([...Object.keys(S.w).map(k=>byId[k]).filter(Boolean),...taught].map(w=>w.es.toLowerCase().replace(/^(el|la|los|las) /,'')));
+  const left=u?[...u.s]:units.filter(x=>x.k<=top&&x.k>=top-1).flatMap(x=>x.s);
+  const sentence=()=>{const K=known(),gapN=s=>parts(s.es).filter(t=>!K.has(t)).length;left.sort((a,b)=>(S.s[a.es]||0)-(S.s[b.es]||0)||gapN(a)-gapN(b));const x=left.shift();left.push(x);if(!(S.s[x.es]>5))Q.push({k:'learn',x});return x};
+  // each block of five teaches first, then practises the same words and the same sentence
+  for(let n=0;n<S.n/5;n++){const ws=words();
+    if(n%2===0){Q.push({k:'pick',w:review(ws)});const x=sentence();Q.push({k:'build',x},{k:'dictate',x},{k:'say',x})}
+    else{Q.push({k:'recall',w:review(ws)});const x=sentence();Q.push({k:'gap',x},{k:'pickEs',w:ws.pop()},{k:'say',x})}}
   i=0;right=0;total=0;missed=[];$('home').hidden=true;$('play').hidden=false;$('quit').hidden=false;show();
 }
 const ask=(t,q)=>{$('task').textContent=t;$('q').textContent=q};
 function show(){
   cur=Q[i];done=false;$('pb').style.width=i/Q.length*100+'%';$('fb').hidden=true;$('area').replaceChildren();$('check').hidden=false;$('check').disabled=false;$('check').textContent='Check';scrollTo(0,0);
   let k=cur.k;if(k==='dictate'&&!canTalk())k=cur.k='build';
-  ({match,pick,pickEs:pick,recall,build,dictate,say:sayIt,gap})[k]();
+  ({match,learn,pick,pickEs:pick,recall,build,dictate,say:sayIt,gap})[k]();
 }
+function learn(){
+  const x=cur.x;ask('New sentence. Listen, then repeat it out loud.',x.es);
+  $('area').append(ear(x.es,'Listen'),ear(x.es,'Slower',.7),el('p','big',x.en),...parts(x.es).map(t=>{const r=el('div','row'),b=el('button','',t);b.onclick=()=>talk(t);r.append(b,el('span','',G[t]||''));return r}));
+  $('check').textContent='Got it, practise';cur.check=next;talk(x.es);
+}
+const giveUp=t=>{const b=el('button','plain','I don\'t know');b.style.marginTop='14px';b.onclick=()=>{if(done)return;b.remove();finish(false,t);talk(t.split(' = ')[0])};$('area').append(b)};
 function match(){
   const A=$('area'),ws=cur.ws,isNew=ws.filter(w=>!S.w[w.es]);
   if(isNew.length&&!cur.taught){ask('New words. Tap each one to hear it.',units[isNew[0].u].n);
@@ -187,7 +201,7 @@ const field=(ph)=>{const n=el('input');n.id='ans';n.placeholder=ph;n.autocomplet
 const accent=(a,b)=>a.toLowerCase().replace(/[^\p{L} ]/gu,'').trim()!==b.toLowerCase().replace(/[^\p{L} ]/gu,'').trim()?' Watch the accents.':'';
 function recall(){
   const w=cur.w,bare=s=>norm(s).replace(/^(el|la|los|las) /,'');ask('Write it in Spanish',w.en);const n=field('Your answer in Spanish');
-  cur.check=()=>{if(!n.value.trim())return n.focus();const ok=bare(n.value)===bare(w.es);mark(w.es,ok);talk(w.es);finish(ok,w.es+' = '+w.en,()=>mark(w.es,true))};
+  giveUp(w.es+' = '+w.en);$('area').lastChild.addEventListener('click',()=>{mark(w.es,false);save()});cur.check=()=>{if(!n.value.trim())return n.focus();const ok=bare(n.value)===bare(w.es);mark(w.es,ok);talk(w.es);finish(ok,w.es+' = '+w.en,()=>mark(w.es,true))};
 }
 const toks=s=>s.replace(/[¿?¡!.,;]/g,'').split(' ');
 function build(){
@@ -195,12 +209,12 @@ function build(){
   const extra=shuf(units.filter(u=>u.l===x.l).flatMap(u=>u.s).flatMap(s=>toks(s.es))).filter(t=>!low.includes(t.toLowerCase())).slice(0,2);
   ask('Build the sentence in Spanish',x.en);const slot=el('div','slot'),pool=el('div','tiles');
   shuf([...T,...extra]).forEach(t=>{const b=el('button','o',t.toLowerCase());b.onclick=()=>{if(done)return;(b.parentNode===pool?slot:pool).append(b)};pool.append(b)});
-  $('area').append(slot,pool);
+  $('area').append(slot,pool);giveUp(x.es);
   cur.check=()=>{if(!slot.children.length)return;const ok=norm([...slot.children].map(b=>b.textContent).join(' '))===norm(T.join(' '));talk(x.es);finish(ok,x.es)};
 }
 function dictate(){
   const x=cur.x;ask('Dictation','Write what you hear');$('area').append(ear(x.es,'Play'),ear(x.es,'Slower',.7));talk(x.es);const n=field('Type the Spanish');
-  $('area').append(el('p','hint','Accents and punctuation are optional.'));
+  $('area').append(el('p','hint','It means: '+x.en+' Accents are optional.'));giveUp(x.es+' = '+x.en);
   cur.check=()=>{if(!n.value.trim())return n.focus();const ok=norm(n.value)===norm(x.es);finish(ok,x.es+' = '+x.en+(ok?accent(n.value,x.es):''),()=>{})};
 }
 const dist=(a,b)=>{let p=[...Array(b.length+1).keys()];for(let r=1;r<=a.length;r++){const c=[r];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[r-1]!==b[j-1]));p=c}return p[b.length]};
@@ -213,7 +227,7 @@ function sayIt(){
   const tip=el('p','hint','Tap the field, switch to a Spanish keyboard, press its microphone key and speak. You can type too.');
   if(SR&&!noMic){const m=el('button','ear','Speak');m.onclick=()=>{let r;try{r=new SR()}catch{return}r.lang='es-ES';r.onresult=e=>{n.value=e.results[0][0].transcript};r.onend=()=>m.textContent='Speak';
       r.onerror=e=>{if(e.error==='not-allowed'||e.error==='audio-capture'||e.error==='service-not-allowed'){noMic=true;m.remove();tip.textContent='The microphone button is unavailable here. Use your keyboard\'s dictation, or type.'}};m.textContent='Listening';setTimeout(()=>{try{r.stop()}catch{}m.textContent='Speak'},9000);try{r.start()}catch{}};n.before(m)}
-  $('area').append(tip);
+  $('area').append(tip);giveUp(x.es);
   cur.check=()=>{const a=norm(n.value),b=norm(x.es);if(!a)return n.focus();finish(dist(a,b)<=b.length*.15,x.es,()=>{});talk(x.es)};
 }
 function gap(){
@@ -227,9 +241,9 @@ function finish(ok,text,override){
   if(cur.x)S.s[cur.x.es]=(S.s[cur.x.es]||0)+1;
   let again=null;if(!ok&&!rep){again=cur.k==='match'?null:{k:cur.k,w:cur.w,x:cur.x,rep:true};if(again)Q.push(again)}
   if(!ok)missed.push(text);save();
-  const F=$('fb');F.hidden=false;const b=el('b','',ok?['¡Muy bien!','¡Perfecto!','¡Eso es!','¡Genial!'][Math.random()*4|0]:'Not quite');b.style.color=ok?'var(--ok)':'var(--no)';
+  const F=$('fb');F.hidden=false;const b=el('b','',ok?['¡Muy bien!','¡Perfecto!','¡Eso es!','¡Genial!'][Math.random()*4|0]:'Here is the answer');b.style.color=ok?'var(--ok)':'var(--no)';
   F.replaceChildren(b,el('p','',text));
-  if(!ok&&override){const o=el('button','plain','I had it right');o.style.border='2px solid var(--line)';o.onclick=()=>{override();if(!rep)right++;if(again)Q.splice(Q.indexOf(again),1);missed.pop();save();next()};F.append(o)}
+  if(!ok&&override&&$('ans')?.value.trim()){const o=el('button','plain','I had it right');o.style.border='2px solid var(--line)';o.onclick=()=>{override();if(!rep)right++;if(again)Q.splice(Q.indexOf(again),1);missed.pop();save();next()};F.append(o)}
   $('check').hidden=false;$('check').textContent='Continue';$('check').focus({preventScroll:true});F.scrollIntoView({block:'nearest'});
 }
 function next(){if(++i<Q.length)return show();
