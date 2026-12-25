@@ -5,13 +5,14 @@
 <link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./apple-touch-icon.png"><link rel="icon" href="./icon-192.png">
 <title>Cinco Spanish trainer</title>
 <meta name="claude:search" content="A daily Spanish trainer in the style of a language-learning app such as Duolingo. Rounds of five mixed exercises: match pairs, multiple choice, sentence building, dictation and speaking, from beginner A1 to advanced C1, with spaced repetition and a streak. Cobalt blue and yellow, styled after Spanish tiles.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Paytone+One&family=Nunito+Sans:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Paytone+One&family=Nunito+Sans:wght@400;700&family=Manrope:wght@400;700;800&display=swap">
 <style>
 :root{color-scheme:light dark;--blue:light-dark(#1d3fb0,#16307f);--bg:light-dark(#fff,#0c1530);--ink:light-dark(#12204d,#eef2ff);--soft:light-dark(#e6ecff,#1b2a5c);--line:light-dark(#b9c6f2,#38508f);--yel:#ffc928;--ok:light-dark(#0b7a4b,#5fdca2);--no:light-dark(#c4262e,#ff8f8f);--mut:light-dark(#4b588a,#a9b6e2)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
 h1,h2,.big{font-family:"Paytone One",system-ui,sans-serif;font-weight:400;line-height:1.1;margin:0}
+body.gr{font-family:Manrope,system-ui,sans-serif}.gr h1,.gr h2,.gr .big{font-family:Manrope,system-ui,sans-serif;font-weight:800;line-height:1.2}
 button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;min-height:48px;border:0;border-radius:14px;padding:10px 18px}
 :focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 .wrap{max-width:720px;margin:auto;padding-inline:max(18px,4vw,env(safe-area-inset-left),env(safe-area-inset-right));}
@@ -28,7 +29,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manip
 .hero h1{font-size:clamp(34px,9vw,50px)}.hero p{margin:8px 0 18px;max-width:34em}
 .stats{display:flex;gap:26px;margin-bottom:20px}.stats .big{font-size:32px;color:var(--yel);display:block}
 .len{display:flex;gap:8px;margin-top:12px}.len button{flex:1;background:#ffffff22;color:#fff;border:2px solid transparent;padding:8px}.len [aria-pressed=true]{border-color:var(--yel);background:#0003}
-.lv{display:flex;gap:8px;margin:24px 0 8px}.lv button{flex:1 1 auto;background:var(--soft);padding:8px 4px;font-weight:700}.lv [aria-pressed=true]{background:var(--blue);color:#fff}
+.lv{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0 8px}.lv button:nth-child(-n+2){flex-basis:46%!important}.lv button{flex:1 1 40px;background:var(--soft);padding:8px 4px;font-weight:700}.lv [aria-pressed=true]{background:var(--blue);color:#fff}
 .unit{display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;text-align:left;background:none;border-radius:0;border-bottom:1px solid var(--line);padding:14px 0}
 .unit b{font-size:18px}.unit span{color:var(--mut)}.bar{grid-column:1/-1;height:8px;border-radius:8px;background:var(--soft);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--yel)}
 .note{color:var(--mut);font-size:15px;padding-bottom:40px}
@@ -61,7 +62,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manip
 <button class="go" id="check" style="margin-top:22px">Check</button></div>
 </main>
 
-<script src="words.js"></script>
+<script src="words.js"></script><script src="phrases.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i), DAY=864e5, GAPS=[0,1,3,7,16,35,90];
@@ -71,22 +72,25 @@ const day=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 const cut=(s)=>{const i=s.indexOf('=');return{es:s.slice(0,i).trim(),en:s.slice(i+1).trim()}};
 const units=[],byId={};
-[...LEVELS.map((L,l)=>[L,l]),[{units:GROUPS},-1]].forEach(([L,l])=>L.units.forEach(u=>{const k=units.length;
+[...LEVELS.map((L,l)=>[L,l]),[{units:GROUPS},-1],[{units:PHRASES},-2]].forEach(([L,l])=>L.units.forEach(u=>{const k=units.length;
   const U={...u,l,k,w:u.w.split(';').map(cut),s:u.s.split('|').map(cut)};
   U.w.forEach(w=>{w.u=k;byId[w.es]??=w});U.s.forEach(s=>s.l=l);units.push(U)}));
 // themed groups sit after the levels with l=-1, so the main path never walks into them
-const PATH=units.length-GROUPS.length;
+const PATH=units.length-GROUPS.length-PHRASES.length, PH=units.filter(u=>u.l===-2);
+const GG={};PH.forEach(u=>u.w.forEach(w=>GG[w.es.replace(/^(el|la) /,'')]=w.en));FORMS_GR.split(';').forEach(f=>{const x=cut(f);GG[x.es]=x.en});
 
 const G={};units.forEach(u=>u.w.forEach(w=>{const k=w.es.toLowerCase();for(const x of[k,k.replace(/^(el|la|los|las) /,'')])G[x]??=w.en}));
 (FORMS2+';'+FORMS).split(';').forEach(f=>{const x=cut(f);G[x.es]=x.en});
 const parts=s=>[...new Set(s.replace(/[¿?¡!.,;]/g,'').toLowerCase().split(' '))];
 // ---------- saved progress: w[word]=[box, due, last, misses], s[sentence]=times seen ----------
-let S={g:true,w:{},s:{},l:0,n:5,days:0,last:'',at:0,mAt:0};
+let S={t:'F',p:{},w:{},s:{},l:0,n:5,days:0,last:'',at:0,mAt:0};
 try{Object.assign(S,JSON.parse(localStorage.cinco||'{}'))}catch{}
 let db=null,busy=false,dirty=false;
 const streak=()=>S.last===day()||S.last===day(new Date(Date.now()-DAY))?S.days:0;
-const due=()=>Object.keys(S.w).filter(k=>byId[k]&&S.w[k][1]<=Date.now()).sort((a,b)=>S.w[a][1]-S.w[b][1]);
+const due=()=>Object.keys(S.w).filter(k=>byId[k]&&units[byId[k].u].l!==-2&&S.w[k][1]<=Date.now()).sort((a,b)=>S.w[a][1]-S.w[b][1]);
 const fresh=()=>units.filter(u=>u.l>=S.l).flatMap(u=>u.w).filter(w=>!S.w[w.es]);
+const pdue=()=>PH.flatMap(u=>u.s).filter(x=>S.p[x.es]&&S.p[x.es][1]<=Date.now()).sort((a,b)=>S.p[a.es][1]-S.p[b.es][1]);
+const pnew=()=>PH.flatMap(u=>u.s.map(x=>({...x,u}))).filter(x=>!S.p[x.es]);
 const save=()=>{S.at=Date.now();try{localStorage.cinco=JSON.stringify(S)}catch{}push()};
 async function push(){
   if(!db)return;if(busy){dirty=true;return}busy=true;
@@ -106,6 +110,7 @@ async function connect(){
     if(a.metadata?.fromCache&&!a.exists)return;
     if(a.exists){const R=JSON.parse(a.data().state||'{}');
       for(const k in R.w||{})if(!S.w[k]||R.w[k][2]>S.w[k][2])S.w[k]=R.w[k];
+      for(const k in R.p||{})if(!S.p[k]||R.p[k][2]>S.p[k][2])S.p[k]=R.p[k];
       for(const k in R.s||{})S.s[k]=Math.max(S.s[k]||0,R.s[k]);
       if((R.at||0)>S.at){S.l=R.l??S.l;S.n=R.n??S.n}
       if((R.last||'')>S.last||(R.last===S.last&&R.days>S.days)){S.last=R.last;S.days=R.days}
@@ -114,7 +119,7 @@ async function connect(){
     db=d;save();if(!$('home').hidden)home();
   }catch{}
 }
-function mark(id,ok){const o=S.w[id]||[0,0,0,0],b=ok?Math.min(o[0]+1,6):0;S.w[id]=[b,Date.now()+(ok?GAPS[b]*DAY-36e5*6:0),Date.now(),o[3]+(ok?0:1)]}
+function mark(id,ok,M=S.w){const o=M[id]||[0,0,0,0],b=ok?Math.min(o[0]+1,6):0;M[id]=[b,Date.now()+(ok?GAPS[b]*DAY-36e5*6:0),Date.now(),o[3]+(ok?0:1)]}
 
 // ---------- voice ----------
 let tts=null,voices=[];
@@ -123,26 +128,52 @@ loadV();try{speechSynthesis.onvoiceschanged=loadV}catch{}
 const local=(t,r)=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';u.rate=r;const v=voices.find(v=>/ES$/i.test(v.lang))||voices[0];if(v)u.voice=v;speechSynthesis.speak(u);return true}catch{return false}};
 const talk=(t,r=.95)=>{if(tts)tts.speak(t,{language:'es-ES',rate:r}).catch(e=>{if(e?.code!=='viewer_stopped'&&e?.code!=='replaced')local(t,r)});else local(t,r)};
 const canTalk=()=>!!tts||'speechSynthesis' in window;
-const ear=(t,label='Listen',r)=>{const b=el('button',r?'plain':'ear',label);b.onclick=()=>talk(t,r);return b};
+const ear=(t,label='Listen',r)=>{const b=el('button',r?'plain':'ear',T(label));b.onclick=()=>talk(t,r);return b};
 
 // ---------- home ----------
 function home(){
   $('home').hidden=false;$('play').hidden=true;
-  const f=fresh(),d=due().length;
-  $('st').textContent=streak();$('kn').textContent=Object.keys(S.w).length;$('du').textContent=d;
-  $('next').textContent=S.last===day()?'Done for today. Another round never hurts.':f[0]?'Next up: '+units[f[0].u].n+'. Five exercises, about two minutes.':'Every word met. Keep reviewing.';
-  $('len').replaceChildren(...[5,10,20].map(n=>{const b=el('button','',n+' exercises');b.setAttribute('aria-pressed',S.n===n);b.onclick=()=>{S.n=n;save();home()};return b}));
-  const g=el('button','','Groups');g.setAttribute('aria-pressed',S.g);g.onclick=()=>{S.g=true;save();home()};
-  $('lv').replaceChildren(g,...LEVELS.map((L,i)=>{const b=el('button','',L.id);b.setAttribute('aria-pressed',!S.g&&S.l===i);b.onclick=()=>{S.g=false;S.l=i;save();home()};return b}));
-  $('lvn').textContent=S.g?'Pick a group and learn only those words.':LEVELS[S.l].name+'. Tap a topic to practise only that.';
-  $('units').replaceChildren(...units.filter(u=>u.l===(S.g?-1:S.l)).map(u=>{const n=u.w.filter(w=>S.w[w.es]).length,b=el('button','unit');
-    const bar=el('div','bar'),i=el('i');i.style.width=n/u.w.length*100+'%';bar.append(i);b.append(el('b','',u.n),el('span','',n+' of '+u.w.length),bar);b.onclick=()=>begin(u);return b}));
+  const F=S.t==='F';document.body.classList.toggle('gr',F);const f=fresh(),d=F?pdue().length:due().length,np=pnew();
+  $('st').textContent=streak();$('kn').textContent=F?Object.keys(S.p).length:Object.keys(S.w).length;$('du').textContent=d;
+  $('st').nextSibling.textContent=F?'μέρες σερί':'day streak';$('kn').nextSibling.textContent=F?'προτάσεις':'words met';$('du').nextSibling.textContent=F?'για επανάληψη':'to review';$('start').textContent=F?'Ξεκίνα τον γύρο':'Start the round';
+  $('next').textContent=F?(np[0]?'Επόμενο: '+np[0].u.n+'. Προτάσεις που λες κάθε μέρα.':'Τις είδες όλες. Τώρα επανάληψη.'):S.last===day()?'Done for today. Another round never hurts.':f[0]?'Next up: '+units[f[0].u].n+'. Five exercises, about two minutes.':'Every word met. Keep reviewing.';
+  $('len').replaceChildren(...[5,10,20].map(n=>{const b=el('button','',n+(F?' ασκήσεις':' exercises'));b.setAttribute('aria-pressed',S.n===n);b.onclick=()=>{S.n=n;save();home()};return b}));
+  const tab=(x,v)=>{const b=el('button','',x);b.setAttribute('aria-pressed',S.t===v);b.onclick=()=>{S.t=v;if(typeof v==='number')S.l=v;save();home()};return b};
+  $('lv').replaceChildren(tab('Προτάσεις','F'),tab('Word groups','G'),...LEVELS.map((L,i)=>tab(L.id,i)));
+  $('lvn').textContent=F?'Διάλεξε μια στιγμή της μέρας σου.':S.t==='G'?'Pick a group and learn only those words.':LEVELS[S.l].name+'. Tap a topic to practise only that.';
+  $('units').replaceChildren(...units.filter(u=>u.l===(F?-2:S.t==='G'?-1:S.l)).map(u=>{const L=F?u.s:u.w,M=F?S.p:S.w,n=L.filter(w=>M[w.es]).length,b=el('button','unit');
+    const bar=el('div','bar'),i=el('i');i.style.width=n/L.length*100+'%';bar.append(i);b.append(el('b','',u.n),el('span','',n+(F?' από ':' of ')+L.length),bar);b.onclick=()=>begin(u);return b}));
   }
 
 // ---------- a round ----------
 let U=null,Q=[],i=0,right=0,total=0,cur=null,done=false,missed=[];
+// Everyday sentences: learn two, catch the meaning by ear, then build and say them.
+function beginF(u){
+  U=u;Q=[];const got=new Set(),pool=u?[u]:PH;
+  const D=pdue().filter(x=>!u||u.s.includes(x)),N=pnew().filter(x=>!u||x.u===u),A=shuf(pool.flatMap(x=>x.s).filter(x=>S.p[x.es])).sort((a,b)=>S.p[a.es][0]-S.p[b.es][0]);
+  const take=(...ls)=>{for(const l of ls)for(const x of l)if(!got.has(x.es)){got.add(x.es);return x}return shuf(pool.flatMap(x=>x.s))[0]};
+  const add=x=>{if(!S.p[x.es])Q.push({k:'learn',x,tip:unitOf(x).t});return x};
+  const W=shuf((u||N[0]?.u||shuf(PH)[0]).w).sort((a,b)=>(S.w[a.es]?1:0)-(S.w[b.es]?1:0));
+  for(let n=0;n<S.n/5;n++){const a=take(D,N,A),b=take(N,D,A);
+    if(n%2===0)Q.push({k:'match',ws:shuf(W).slice(0,5)}),add(a),add(b),Q.push({k:'gist',x:a},{k:'gist',x:b,blind:true},{k:'build',x:a},{k:'say',x:b});
+    else add(a),Q.push({k:'gist',x:a,blind:true}),add(b),Q.push({k:'how',x:b},{k:'dictate',x:a},{k:'build',x:b},{k:'say',x:a})}
+  const seen=new Set();[...Q].reverse().forEach(q=>{if(q.x&&q.k!=='learn'&&!seen.has(q.x.es)){seen.add(q.x.es);q.last=true}});
+  i=0;right=0;total=0;missed=[];$('home').hidden=true;$('play').hidden=false;$('quit').hidden=false;show();
+}
+const unitOf=x=>PH.find(u=>u.s.some(s=>s.es===x.es));
+const others=x=>shuf(unitOf(x).s.filter(s=>s.es!==x.es&&s.en!==x.en)).slice(0,3);
+function gist(){
+  const x=cur.x,blind=cur.blind&&canTalk();ask(blind?'Μόνο με το αυτί. Τι σημαίνει;':'Πιάσε το νόημα',blind?'Άκου':x.es);
+  $('area').append(ear(x.es,'Listen'),ear(x.es,'Slower',.7));talk(x.es);
+  if(blind){const b=el('button','plain','Δείξε το κείμενο');b.onclick=()=>{$('q').textContent=x.es;b.remove()};$('area').append(b)}
+  choices(shuf([x,...others(x)]).map(s=>s.en),t=>t===x.en,ok=>finish(ok,x.es+' = '+x.en));
+}
+function how(){
+  const x=cur.x;ask('Πώς το λες στα ισπανικά;',x.en);
+  choices(shuf([x,...others(x)]).map(s=>s.es),t=>t===x.es,ok=>{talk(x.es);finish(ok,x.es+' = '+x.en)});
+}
 function begin(u){
-  U=u;  const pool=u?u.w:null, used=new Set();
+  if(S.t==='F')return beginF(u);U=u;  const pool=u?u.w:null, used=new Set();
   const news=u?u.w.filter(w=>!S.w[w.es]):fresh(), old=(u?u.w.filter(w=>S.w[w.es]).sort((a,b)=>S.w[a.es][1]-S.w[b.es][1]):due().map(k=>byId[k]));
   const any=shuf(u?u.w:Object.keys(S.w).map(k=>byId[k]).filter(Boolean));
   const take=(...ls)=>{for(const l of ls)for(const w of l)if(!used.has(w.es)){used.add(w.es);return w}return shuf(u?u.w:units.filter(x=>x.l===S.l).flatMap(x=>x.w))[0]};
@@ -161,30 +192,33 @@ function begin(u){
     else{Q.push({k:'recall',w:review(ws)});const x=sentence();Q.push({k:'gap',x},{k:'pickEs',w:ws.pop()},{k:'say',x})}}
   i=0;right=0;total=0;missed=[];$('home').hidden=true;$('play').hidden=false;$('quit').hidden=false;show();
 }
-const ask=(t,q)=>{$('task').textContent=t;$('q').textContent=q};
+const GR={'Tap the pairs':'Βρες τα ζευγάρια','Match the words':'Τα ξέρεις από τα ελληνικά','Build the sentence in Spanish':'Φτιάξε την πρόταση στα ισπανικά','Dictation':'Υπαγόρευση','Write what you hear':'Γράψε αυτό που ακούς','Say it out loud in Spanish':'Πες το δυνατά στα ισπανικά','New sentence. Listen, then repeat it out loud.':'Νέα πρόταση. Άκου και πες τη δυνατά.','Check':'Έλεγχος','Continue':'Συνέχεια','Got it, practise':'Το έχω, πάμε','Quit':'Έξοδος','Listen':'Άκου','Play':'Άκου','Slower':'Πιο αργά','I don\'t know':'Δεν το ξέρω','I had it right':'Το είχα σωστό','Here is the answer':'Η σωστή απάντηση','Show me the Spanish':'Δείξε μου τα ισπανικά','Speak':'Μίλα','Listening':'Ακούω','Another round':'Άλλος ένας γύρος','Back to topics':'Πίσω στα θέματα','Round finished':'Τέλος γύρου','Now match them':'Πάμε ζευγάρια','Type the Spanish':'Γράψε στα ισπανικά','Dictate with the keyboard mic':'Μίλα ή γράψε','Tap the field, switch to a Spanish keyboard, press its microphone key and speak. You can type too.':'Πάτα το πεδίο, βάλε ισπανικό πληκτρολόγιο, πάτα το μικρόφωνο και μίλα. Μπορείς και να γράψεις.'};
+const isF=()=>S.t==='F',T=x=>isF()&&GR[x]||x;
+const ask=(t,q)=>{t=T(t);q=T(q);$('task').textContent=t;$('q').textContent=q};
 function show(){
-  cur=Q[i];done=false;$('pb').style.width=i/Q.length*100+'%';$('fb').hidden=true;$('area').replaceChildren();$('check').hidden=false;$('check').disabled=false;$('check').textContent='Check';scrollTo(0,0);
+  $('quit').textContent=T('Quit');  cur=Q[i];done=false;$('pb').style.width=i/Q.length*100+'%';$('fb').hidden=true;$('area').replaceChildren();$('check').hidden=false;$('check').disabled=false;$('check').textContent=T('Check');scrollTo(0,0);
   let k=cur.k;if(k==='dictate'&&!canTalk())k=cur.k='build';
-  ({match,learn,pick,pickEs:pick,recall,build,dictate,say:sayIt,gap})[k]();
+  ({match,learn,gist,how,pick,pickEs:pick,recall,build,dictate,say:sayIt,gap})[k]();
 }
 function learn(){
   const x=cur.x;ask('New sentence. Listen, then repeat it out loud.',x.es);
-  $('area').append(ear(x.es,'Listen'),ear(x.es,'Slower',.7),el('p','big',x.en),...parts(x.es).map(t=>{const r=el('div','row'),b=el('button','',t);b.onclick=()=>talk(t);r.append(b,el('span','',G[t]||''));return r}));
-  $('check').textContent='Got it, practise';cur.check=next;talk(x.es);
+  $('area').append(ear(x.es,'Listen'),ear(x.es,'Slower',.7),el('p','big',x.en),...parts(x.es).map(t=>{const r=el('div','row'),b=el('button','',t);b.onclick=()=>talk(t);r.append(b,el('span','',(isF()?GG:G)[t]||''));return r}));
+  if(isF()&&cur.tip)$('area').append(el('p','hint',cur.tip));
+  $('check').textContent=T('Got it, practise');cur.check=next;talk(x.es);
 }
-const giveUp=t=>{const b=el('button','plain','I don\'t know');b.style.marginTop='14px';b.onclick=()=>{if(done)return;b.remove();finish(false,t);talk(t.split(' = ')[0])};$('area').append(b)};
+const giveUp=t=>{const b=el('button','plain',T('I don\'t know'));b.style.marginTop='14px';b.onclick=()=>{if(done)return;b.remove();finish(false,t);talk(t.split(' = ')[0])};$('area').append(b)};
 function match(){
   const A=$('area'),ws=cur.ws,isNew=ws.filter(w=>!S.w[w.es]);
-  if(isNew.length&&!cur.taught){ask('New words. Tap each one to hear it.',units[isNew[0].u].n);
+  if(isNew.length&&!cur.taught&&!isF()){ask('New words. Tap each one to hear it.',units[isNew[0].u].n);
     A.append(...ws.map(w=>{const r=el('div','row'),b=el('button','',w.es);b.onclick=()=>talk(w.es);r.append(b,el('span','',w.en));return r}),el('p','hint',units[isNew[0].u].t));
-    $('check').textContent='Now match them';cur.check=()=>{cur.taught=true;show()};return}
+    $('check').textContent=T('Now match them');cur.check=()=>{cur.taught=true;show()};return}
   ask('Tap the pairs','Match the words');$('check').hidden=true;
   const g=el('div','opts two'),bad=new Set();let sel=null,left=ws.length;
   const L=shuf(ws),R=shuf(ws);
   const tap=(b,w,side)=>{if(side==='es')talk(w.es);
     if(sel&&sel.side!==side){const a=sel;a.b.classList.remove('sel');sel=null;
       if(a.w===w){[a.b,b].forEach(x=>{x.classList.add('ok','gone');x.disabled=true});
-        if(!--left){ws.forEach(x=>mark(x.es,!bad.has(x.es)));finish(!bad.size,bad.size?'Pairs to look at again: '+[...bad].map(e=>e+' = '+byId[e].en).join(', '):'All five pairs, no mistakes.')}}
+        if(!--left){ws.forEach(x=>mark(x.es,!bad.has(x.es)));finish(!bad.size,bad.size?(isF()?'Ξαναδές: ':'Pairs to look at again: ')+[...bad].map(e=>e+' = '+ws.find(w=>w.es===e).en).join(', '):(isF()?'Και τα πέντε σωστά.':'All five pairs, no mistakes.'))}}
       else{bad.add((a.side==='es'?a.w:w).es);[a.b,b].forEach(x=>{x.classList.add('no');setTimeout(()=>x.classList.remove('no'),500)})}
     }else{sel?.b.classList.remove('sel');sel={b,w,side};b.classList.add('sel')}};
   L.forEach((w,n)=>{const a=el('button','o',w.es),b=el('button','o',R[n].en);a.onclick=()=>tap(a,w,'es');b.onclick=()=>tap(b,R[n],'en');g.append(a,b)});A.append(g);
@@ -201,7 +235,7 @@ function pick(){
   choices(shuf([w,...wrong]).map(x=>x[f]),t=>t===w[f],ok=>{mark(w.es,ok);if(es)talk(w.es);finish(ok,w.es+' = '+w.en)});
 }
 const field=(ph)=>{const n=el('input');n.id='ans';n.placeholder=ph;n.autocomplete='off';n.autocapitalize='off';n.spellcheck=false;n.lang='es';n.setAttribute('aria-label',ph);n.onkeydown=e=>{if(e.key==='Enter'&&!done){e.preventDefault();cur.check()}};$('area').append(n);return n};
-const accent=(a,b)=>a.toLowerCase().replace(/[^\p{L} ]/gu,'').trim()!==b.toLowerCase().replace(/[^\p{L} ]/gu,'').trim()?' Watch the accents.':'';
+const accent=(a,b)=>a.toLowerCase().replace(/[^\p{L} ]/gu,'').trim()!==b.toLowerCase().replace(/[^\p{L} ]/gu,'').trim()?T(' Watch the accents.'):'';
 function recall(){
   const w=cur.w,bare=s=>norm(s).replace(/^(el|la|los|las) /,'');ask('Write it in Spanish',w.en);const n=field('Your answer in Spanish');
   giveUp(w.es+' = '+w.en);$('area').lastChild.addEventListener('click',()=>{mark(w.es,false);save()});cur.check=()=>{if(!n.value.trim())return n.focus();const ok=bare(n.value)===bare(w.es);mark(w.es,ok);talk(w.es);finish(ok,w.es+' = '+w.en,()=>mark(w.es,true))};
@@ -216,20 +250,20 @@ function build(){
   cur.check=()=>{if(!slot.children.length)return;const ok=norm([...slot.children].map(b=>b.textContent).join(' '))===norm(T.join(' '));talk(x.es);finish(ok,x.es)};
 }
 function dictate(){
-  const x=cur.x;ask('Dictation','Write what you hear');$('area').append(ear(x.es,'Play'),ear(x.es,'Slower',.7));talk(x.es);const n=field('Type the Spanish');
-  $('area').append(el('p','hint','It means: '+x.en+' Accents are optional.'));giveUp(x.es+' = '+x.en);
+  const x=cur.x;ask('Dictation','Write what you hear');$('area').append(ear(x.es,'Play'),ear(x.es,'Slower',.7));talk(x.es);const n=field(T('Type the Spanish'));
+  $('area').append(el('p','hint',isF()?'Σημαίνει: '+x.en+' Οι τόνοι είναι προαιρετικοί.':'It means: '+x.en+' Accents are optional.'));giveUp(x.es+' = '+x.en);
   cur.check=()=>{if(!n.value.trim())return n.focus();const ok=norm(n.value)===norm(x.es);finish(ok,x.es+' = '+x.en+(ok?accent(n.value,x.es):''),()=>{})};
 }
 const dist=(a,b)=>{let p=[...Array(b.length+1).keys()];for(let r=1;r<=a.length;r++){const c=[r];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[r-1]!==b[j-1]));p=c}return p[b.length]};
 let noMic=false;
 function sayIt(){
-  const x=cur.x;ask('Say it out loud in Spanish',x.en);const show=el('button','plain','Show me the Spanish');
+  const x=cur.x;ask('Say it out loud in Spanish',x.en);const show=el('button','plain',T('Show me the Spanish'));
   show.onclick=()=>{show.replaceWith(el('p','',x.es));talk(x.es)};$('area').append(show);
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  const n=field('Dictate with the keyboard mic');
-  const tip=el('p','hint','Tap the field, switch to a Spanish keyboard, press its microphone key and speak. You can type too.');
-  if(SR&&!noMic){const m=el('button','ear','Speak');m.onclick=()=>{let r;try{r=new SR()}catch{return}r.lang='es-ES';r.onresult=e=>{n.value=e.results[0][0].transcript};r.onend=()=>m.textContent='Speak';
-      r.onerror=e=>{if(e.error==='not-allowed'||e.error==='audio-capture'||e.error==='service-not-allowed'){noMic=true;m.remove();tip.textContent='The microphone button is unavailable here. Use your keyboard\'s dictation, or type.'}};m.textContent='Listening';setTimeout(()=>{try{r.stop()}catch{}m.textContent='Speak'},9000);try{r.start()}catch{}};n.before(m)}
+  const n=field(T('Dictate with the keyboard mic'));
+  const tip=el('p','hint',T('Tap the field, switch to a Spanish keyboard, press its microphone key and speak. You can type too.'));
+  if(SR&&!noMic){const m=el('button','ear',T('Speak'));m.onclick=()=>{let r;try{r=new SR()}catch{return}r.lang='es-ES';r.onresult=e=>{n.value=e.results[0][0].transcript};r.onend=()=>m.textContent=T('Speak');
+      r.onerror=e=>{if(e.error==='not-allowed'||e.error==='audio-capture'||e.error==='service-not-allowed'){noMic=true;m.remove();tip.textContent='The microphone button is unavailable here. Use your keyboard\'s dictation, or type.'}};m.textContent=T('Listening');setTimeout(()=>{try{r.stop()}catch{}m.textContent=T('Speak')},9000);try{r.start()}catch{}};n.before(m)}
   $('area').append(tip);giveUp(x.es);
   cur.check=()=>{const a=norm(n.value),b=norm(x.es);if(!a)return n.focus();finish(dist(a,b)<=b.length*.15,x.es,()=>{});talk(x.es)};
 }
@@ -241,19 +275,19 @@ function gap(){
 }
 function finish(ok,text,override){
   if(done)return;done=true;const rep=cur.rep;if(!rep){total++;if(ok)right++}
-  if(cur.x)S.s[cur.x.es]=(S.s[cur.x.es]||0)+1;
-  let again=null;if(!ok&&!rep){again=cur.k==='match'?null:{k:cur.k,w:cur.w,x:cur.x,rep:true};if(again)Q.push(again)}
+  if(cur.x){S.s[cur.x.es]=(S.s[cur.x.es]||0)+1;if(isF()&&(!ok||cur.last))mark(cur.x.es,ok&&!rep,S.p)}
+  let again=null;if(!ok&&!rep){again=cur.k==='match'?null:{k:cur.k,w:cur.w,x:cur.x,blind:cur.blind,rep:true};if(again)Q.push(again)}
   if(!ok)missed.push(text);save();
-  const F=$('fb');F.hidden=false;const b=el('b','',ok?['¡Muy bien!','¡Perfecto!','¡Eso es!','¡Genial!'][Math.random()*4|0]:'Here is the answer');b.style.color=ok?'var(--ok)':'var(--no)';
+  const F=$('fb');F.hidden=false;const b=el('b','',ok?['¡Muy bien!','¡Perfecto!','¡Eso es!','¡Genial!'][Math.random()*4|0]:T('Here is the answer'));b.style.color=ok?'var(--ok)':'var(--no)';
   F.replaceChildren(b,el('p','',text));
-  if(!ok&&override&&$('ans')?.value.trim()){const o=el('button','plain','I had it right');o.style.border='2px solid var(--line)';o.onclick=()=>{override();if(!rep)right++;if(again)Q.splice(Q.indexOf(again),1);missed.pop();save();next()};F.append(o)}
-  $('check').hidden=false;$('check').textContent='Continue';$('check').focus({preventScroll:true});F.scrollIntoView({block:'nearest'});
+  if(!ok&&override&&$('ans')?.value.trim()){const o=el('button','plain',T('I had it right'));o.style.border='2px solid var(--line)';o.onclick=()=>{override();if(!rep)right++;if(again)Q.splice(Q.indexOf(again),1);missed.pop();if(isF()&&cur.x)mark(cur.x.es,true,S.p);save();next()};F.append(o)}
+  $('check').hidden=false;$('check').textContent=T('Continue');$('check').focus({preventScroll:true});F.scrollIntoView({block:'nearest'});
 }
 function next(){if(++i<Q.length)return show();
   if(S.last!==day()){S.days=streak()+1;S.last=day()}save();
-  cur={end:true};done=false;$('pb').style.width='100%';$('fb').hidden=true;$('quit').hidden=true;ask('Round finished',right+' of '+total+' first time');
-  $('area').replaceChildren(el('p','',S.days+' day streak. '+Object.keys(S.w).length+' words met so far.'),...[...new Set(missed)].map(t=>el('p','row',t)));
-  $('check').textContent='Another round';cur.check=()=>begin(U);const h=el('button','plain','Back to topics');h.onclick=()=>{home();scrollTo(0,0)};$('area').append(h);
+  cur={end:true};done=false;$('pb').style.width='100%';$('fb').hidden=true;$('quit').hidden=true;ask('Round finished',right+(isF()?' από ':' of ')+total+(isF()?' με την πρώτη':' first time'));
+  $('area').replaceChildren(el('p','',isF()?'Μέρες σερί: '+S.days+'. Προτάσεις που έχεις δει: '+Object.keys(S.p).length+'.':S.days+' day streak. '+Object.keys(S.w).length+' words met so far.'),...[...new Set(missed)].map(t=>el('p','row',t)));
+  $('check').textContent=T('Another round');cur.check=()=>begin(U);const h=el('button','plain',T('Back to topics'));h.onclick=()=>{home();scrollTo(0,0)};$('area').append(h);
 }
 $('check').onclick=()=>done?next():cur.check?.();
 $('quit').onclick=()=>{home();scrollTo(0,0)};$('start').onclick=()=>begin();
